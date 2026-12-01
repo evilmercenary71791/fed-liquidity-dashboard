@@ -9,7 +9,7 @@ An interactive Fed balance-sheet and reserve-attribution dashboard. Data are sou
 3. Under **Settings → Pages**, select **Deploy from a branch**, branch **main**, folder **/(root)**, then Save.
 4. Dashboard URL: https://evilmercenary71791.github.io/fed-liquidity-dashboard/
 
-The workflow also runs Fridays at **12:15 UTC (14:15 South African time)**. Scheduled GitHub Actions may be delayed, particularly on busy days, and might be disabled following prolonged repository inactivity.
+The workflow runs Saturdays at **12:15 UTC (14:15 South African time)**, after the usual Thursday H.4.1 release and delayed holiday-Friday releases. The dashboard distinguishes the time data were checked from the date of the latest Wednesday observation. Scheduled GitHub Actions may be delayed, particularly on busy days, and might be disabled following prolonged repository inactivity.
 
 ## H.4.1 Wednesday-level series, USD millions in FRED
 
