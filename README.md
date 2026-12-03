@@ -1,13 +1,14 @@
 # Fed Liquidity Dashboard
 
-An interactive Fed balance-sheet and reserve-attribution dashboard. Data are sourced from the Federal Reserve's H.4.1 release through FRED's public CSV exports.
+An interactive Fed balance-sheet and reserve-attribution dashboard. Data are sourced from the Federal Reserve's H.4.1 release through the authenticated FRED observations API.
 
 ## Publish and initialize
 
 1. Under **Settings → Actions → General → Workflow permissions**, select **Read and write permissions**, then Save. The weekly workflow writes CSV observations and source metadata to the repository.
-2. Under **Actions → Refresh Federal Reserve H.4.1 data**, select **Run workflow** once. Check that the run succeeds and creates `data/weekly.csv`, `data/status.json`, `data/money_supply.csv` and `data/money_status.json`.
-3. Under **Settings → Pages**, select **Deploy from a branch**, branch **main**, folder **/(root)**, then Save.
-4. Dashboard URL: https://evilmercenary71791.github.io/fed-liquidity-dashboard/
+2. Add a repository Actions secret named `FRED_API_KEY` under **Settings → Secrets and variables → Actions**. Never commit the key or publish it in the dashboard.
+3. Under **Actions → Refresh Federal Reserve H.4.1 data**, select **Run workflow** once. Check that the run succeeds and creates `data/weekly.csv`, `data/status.json`, `data/money_supply.csv` and `data/money_status.json`.
+4. Under **Settings → Pages**, select **Deploy from a branch**, branch **main**, folder **/(root)**, then Save.
+5. Dashboard URL: https://evilmercenary71791.github.io/fed-liquidity-dashboard/
 
 The workflow runs Saturdays at **12:15 UTC (14:15 South African time)**, after the usual Thursday H.4.1 release and delayed holiday-Friday releases. The dashboard distinguishes the time data were checked from the date of the latest Wednesday observation. Scheduled GitHub Actions may be delayed, particularly on busy days, and might be disabled following prolonged repository inactivity.
 
@@ -30,4 +31,4 @@ The downloaded H.4.1 data are converted to USD billions. H.6 monthly money stock
 
 The first historical date is determined by overlapping available sources, normally starting in December 2002. Extending to 2000 requires a separate documented backfill. The current deployment contains no verified market-transmission correlations.
 
-To test the update script locally: `python update_data.py`. To serve the dashboard locally: `python -m http.server 8000`. Visit http://localhost:8000.
+The updater uses the API's native observation frequency and refreshes recent history with retries. It retains existing observations, requires the expected Wednesday once three calendar days have elapsed, and publishes nothing on a required-data failure. To test locally, supply `FRED_API_KEY` as an environment variable before running `python update_data.py`. To serve the dashboard locally: `python -m http.server 8000`. Visit http://localhost:8000.
