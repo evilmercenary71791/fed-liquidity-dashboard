@@ -1,8 +1,8 @@
 {
-  "source": "Federal Reserve H.6 money supply via FRED",
+  "source": "Federal Reserve H.6 money supply via FRED API",
   "frequency": "Monthly, seasonally adjusted",
   "unit": "USD billions",
-  "refreshed_at_utc": "2026-11-27T13:34:19+00:00",
+  "refreshed_at_utc": "2026-12-05T13:23:54+00:00",
   "first_observation": "1959-01-01",
   "latest_m1": "2026-10-01",
   "latest_m2": "2026-10-01",
