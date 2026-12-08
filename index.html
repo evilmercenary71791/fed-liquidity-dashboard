@@ -54,6 +54,13 @@
 .metric-description h3 { margin: 0; font-size: 16px; }
 .metric-description p { margin-bottom: 0; }
 .attribution { margin-bottom: 15px; }
+#bridgeRange {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  max-width: 460px;
+}
+@media (max-width: 550px) {
+  #bridgeRange { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 </style></head><body><header><div><div class="eyebrow">Macro Research / Federal Reserve</div><h1>Fed Liquidity Lab</h1><p>Balance sheet • Reserve attribution • Transmission mechanisms</p></div></header><main><div class="notice" id="notice">Loading official Federal Reserve data.</div><section aria-labelledby="balanceSheetHeading">
 <h2 class="section-heading" id="balanceSheetHeading">Fed Balance Sheet</h2>
 <div class="grid kpis" id="kpis"></div>
@@ -84,6 +91,8 @@
   <h2 id="attributionHeading" style="margin-right:auto">Liquidity Attribution</h2>
   <fieldset class="chart-range" id="bridgeRange">
   <legend>Liquidity attribution time range</legend>
+  <label><input type="radio" name="bridge-period" value="1" aria-label="1 week"><span>1W</span></label>
+  <label><input type="radio" name="bridge-period" value="2" aria-label="2 weeks"><span>2W</span></label>
   <label><input type="radio" name="bridge-period" value="4" aria-label="1 month"><span>1M</span></label>
   <label><input type="radio" name="bridge-period" value="13" aria-label="3 months"><span>3M</span></label>
   <label><input type="radio" name="bridge-period" value="26" aria-label="6 months"><span>6M</span></label>
