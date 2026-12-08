@@ -159,14 +159,64 @@ function line() {
   const count = values.length === 1 ? '1 observation' : `${values.length} observations`;
   legend.innerHTML = `<span><i class="dot" style="background:${color}"></i>${LABEL[metric]} ($bn)</span><span>${count}</span>`;
 }
-function setupLineHover(subset,vals,k,X,Y){
- const chart=document.getElementById('lineChart'),shell=document.getElementById('lineShell'),tip=document.getElementById('lineTooltip'),guide=document.getElementById('hoverLine'),dot=document.getElementById('hoverDot');
- function hide(){tip.hidden=true;guide.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden')}
- function show(e){const rect=chart.getBoundingClientRect();if(!rect.width)return;const x=(e.clientX-rect.left)*720/rect.width;if(x<64||x>694){hide();return}const i=Math.max(0,Math.min(vals.length-1,Math.round((x-64)/630*Math.max(1,vals.length-1))));const px=X(i),py=Y(vals[i]);guide.setAttribute('x1',px);guide.setAttribute('x2',px);guide.setAttribute('visibility','visible');dot.setAttribute('cx',px);dot.setAttribute('cy',py);dot.setAttribute('visibility','visible');tip.innerHTML='<div class="tt-date">'+subset[i].date+'</div><div>'+LABEL[k]+'</div><div class="tt-value">$'+fmt(vals[i],2)+'bn</div>';
- tip.hidden=false;const shellRect=shell.getBoundingClientRect(),scale=rect.width/720;const left=Math.max(6,Math.min(shellRect.width-tip.offsetWidth-6,px*scale+12));const top=Math.max(6,Math.min(shellRect.height-tip.offsetHeight-6,py*(rect.height/300)-tip.offsetHeight-10));tip.style.left=left+'px';tip.style.top=top+'px';
- }
- chart.onpointermove=show;chart.onpointerdown=show;chart.onpointerleave=hide;chart.onpointercancel=hide;
+function setupLineHover(subset, values, metric, X, Y) {
+  const chart = document.getElementById('lineChart');
+  const shell = document.getElementById('lineShell');
+  const tip = document.getElementById('lineTooltip');
+  const guide = document.getElementById('hoverLine');
+  const dot = document.getElementById('hoverDot');
+
+  function hide() {
+    tip.hidden = true;
+    guide.setAttribute('visibility', 'hidden');
+    dot.setAttribute('visibility', 'hidden');
+  }
+
+  function show(event) {
+    const transform = chart.getScreenCTM();
+    if (!transform) {
+      hide();
+      return;
+    }
+
+    // Use the SVG transform to account for margins around the viewBox.
+    const pointer = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
+    const firstX = X(0);
+    const lastX = X(values.length - 1);
+    if (pointer.x < firstX - 0.5 || pointer.x > (values.length === 1 ? 694 : lastX) + 0.5) {
+      hide();
+      return;
+    }
+
+    const index = values.length === 1 ? 0 : Math.max(0, Math.min(values.length - 1,
+      Math.round((pointer.x - firstX) * (values.length - 1) / (lastX - firstX))));
+    const x = X(index);
+    const y = Y(values[index]);
+    guide.setAttribute('x1', x);
+    guide.setAttribute('x2', x);
+    guide.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', x);
+    dot.setAttribute('cy', y);
+    dot.setAttribute('visibility', 'visible');
+
+    tip.innerHTML = '<div class="tt-date">' + subset[index].date + '</div><div>' + LABEL[metric]
+      + '</div><div class="tt-value">$' + fmt(values[index], 2) + 'bn</div>';
+    tip.hidden = false;
+
+    const anchor = new DOMPoint(x, y).matrixTransform(transform);
+    const bounds = shell.getBoundingClientRect();
+    const left = Math.max(6, Math.min(bounds.width - tip.offsetWidth - 6, anchor.x - bounds.left + 12));
+    const top = Math.max(6, Math.min(bounds.height - tip.offsetHeight - 6, anchor.y - bounds.top - tip.offsetHeight - 10));
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+
+  chart.onpointermove = show;
+  chart.onpointerdown = show;
+  chart.onpointerleave = hide;
+  chart.onpointercancel = hide;
 }
+
 function bridge(){let p=document.getElementById('bridgePeriod').value;let a=rows.at(-1),b=p==='all'?rows[0]:rows[Math.max(0,rows.length-1-Number(p))];let dA=delta(a,b,'total_assets'),dT=-delta(a,b,'tga'),dR=-delta(a,b,'rrp'),dRes=delta(a,b,'reserves'),other=dRes-dA-dT-dR;let items=[['Δ Fed assets',dA],['− Δ TGA',dT],['− Δ RRP',dR],['Other / residual',other],['Δ Reserves',dRes]];let max=Math.max(1,...items.map(x=>Math.abs(x[1])));let s='<line x1="355" x2="355" y1="22" y2="265" stroke="#71839d"/>';items.forEach(([name,v],i)=>{let y=25+i*49,w=Math.abs(v)/max*255,x=v>=0?355:355-w,c=i===4?'#62b5ff':v>=0?'#52d3a0':'#fa8088';s+=`<text x="6" y="${y+18}" fill="#d8e4f4" font-size="13">${name}</text><rect x="${x}" y="${y+3}" width="${Math.max(w,.8)}" height="24" rx="3" fill="${c}"/><text x="${v>=0?x+w+6:x-6}" y="${y+20}" text-anchor="${v>=0?'start':'end'}" fill="#e9f0fa" font-size="12">${sign(v)}</text>`});svg(document.getElementById('bridgeChart'),s);document.getElementById('bridgeNote').textContent=`Change from ${b.date} to ${a.date} (${Math.round((Date.parse(a.date)-Date.parse(b.date))/86400000/7)} weeks). Other / residual reconciles the observed reserve change; it is not independently measured from other liability series.`}
 
 const MECH=[{name:'Treasury purchases / QT',tag:'Asset purchases / runoff',desc:'Purchases add Treasury securities to Fed assets and, all else equal, increase reserve balances. Runoff works in the opposite direction. The immediate price channel runs through Treasuries, dealers, and sellers.',watch:'Treasury holdings, 2-year and 10-year yields, term premium, reserves',field:'treasuries'},{name:'MBS purchases / QT',tag:'Mortgage securities',desc:'Agency MBS purchases increase Fed assets and affect mortgage-backed security supply, spreads, and mortgage financing conditions. Principal repayments and runoff reduce holdings.',watch:'Agency MBS holdings, MBS spreads, mortgage rates',field:'mbs'},{name:'Repo lending',tag:'Temporary asset expansion',desc:'Fed repo operations provide cash against collateral and expand Fed assets temporarily. The first transmission channel is secured financing and dealer funding.',watch:'Repo operations, SOFR, repo spreads, dealer funding',field:'total_assets'},{name:'Reverse repo runoff',tag:'Liability shift',desc:'A decline in Fed reverse repos releases cash to counterparties. Where that cash moves, such as T-bills or private repo, determines whether bank reserves rise. ON RRP is a subset of broader reverse repos.',watch:'ON RRP take-up, H.4.1 reverse repos, T-bills, SOFR',field:'rrp'},{name:'TGA drawdown',tag:'Treasury cash flows',desc:'When the Treasury spends down its Fed deposit, funds typically enter the banking system and raise reserves, all else equal. TGA rebuilding tends to drain reserves.',watch:'TGA, reserves, Treasury issuance and spending',field:'tga'},{name:'Bank emergency lending',tag:'Discount window / BTFP',desc:'Fed credit to banks expands Fed assets and supports bank liquidity. BTFP was a temporary 2023–2025 program. A rise in emergency borrowing is not necessarily a positive signal for risk assets.',watch:'Primary credit, BTFP, bank funding spreads',field:'primary_credit'}];let selected=0;function mechanisms(){document.getElementById('mechanisms').innerHTML=MECH.map((m,i)=>`<button class="mechanism ${i===selected?'active':''}" data-i="${i}">${m.name}<span>${m.tag}</span></button>`).join('');document.querySelectorAll('.mechanism').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.i);mechanisms()});let m=MECH[selected];document.getElementById('mechanismDetail').innerHTML=`<h3>${m.name}</h3><p>${m.desc}</p><div class="small"><strong>Series to monitor:</strong> ${m.watch}</div><button class="btn" id="viewSeries" style="margin-top:10px">View related balance sheet series</button>${selected===5?'<button class="btn" id="viewBtfp" style="margin:10px 0 0 8px">View BTFP</button>':''}`;document.getElementById('viewSeries').onclick=()=>{document.getElementById('metric').value=m.field;line();document.getElementById('lineChart').scrollIntoView({behavior:'smooth',block:'center'})};if(selected===5){document.getElementById('viewBtfp').onclick=()=>{document.getElementById('metric').value='btfp';line();document.getElementById('lineChart').scrollIntoView({behavior:'smooth',block:'center'})}}}
